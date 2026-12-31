@@ -1,0 +1,41 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Chat Saver DOM extraction test</title>
+<!-- Open this file directly in Chrome (file://). It runs the real content/shared.js and lib/format.js on fixture
+     DOM that imitates ChatGPT and Claude markup, then compares the Markdown with the expected text. -->
+<body style="font:14px system-ui;padding:16px">
+<h1>Chat Saver DOM extraction test</h1><pre id="out"></pre>
+<div id="fx" hidden>
+  <div id="chatgpt"><div class="markdown">
+    <h2>Setup</h2><p>Use <strong>pip</strong> and <a href="https://example.com/x">this link</a>.</p>
+    <ol><li>First</li><li>Second<ul><li>nested</li></ul></li></ol>
+    <pre><div><div>python</div><button>Copy code</button></div><div><code class="language-python">def f(x):
+    if x:
+        return 1
+</code></div></pre>
+    <table><thead><tr><th>A</th><th>B</th></tr></thead><tbody><tr><td>1</td><td>a|b</td></tr></tbody></table>
+  </div></div>
+  <div id="claude"><div class="font-claude-response">
+    <p>Hello <em>there</em></p>
+    <div class="relative"><div><div>bash</div><button>Copy</button></div><pre><code>echo "hi"
+  indented
+</code></pre></div>
+  </div></div>
+</div>
+<script src="../content/shared.js"></script>
+<script src="../lib/format.js"></script>
+<script>
+const CS = ChatSaver, out = document.getElementById('out');
+function check(name, el, mustContain) {
+  const md = CS.blocksMd(CS.dom.elToBlocks(el), 0);
+  const bad = mustContain.filter((s) => !md.includes(s));
+  out.textContent += (bad.length ? 'FAIL ' : 'ok   ') + name + (bad.length ? '\n  missing: ' + JSON.stringify(bad) + '\n--- got ---\n' + md + '\n' : '\n');
+}
+check('chatgpt-style', document.querySelector('#chatgpt .markdown'), [
+  '## Setup', '**pip**', '[this link](https://example.com/x)', '1. First', '   - nested',
+  '```python\ndef f(x):\n    if x:\n        return 1\n```', '| A | B |', '| --- | --- |', 'a\\|b']);
+check('claude-style', document.querySelector('#claude .font-claude-response'), [
+  '*there*', '```bash\necho "hi"\n  indented\n```']);
+const u = CS.blocksMd(CS.dom.textToBlocks('Line one\nLine two\n\n```js\nlet a = 1;\n```'), 0);
+out.textContent += (u.includes('```js\nlet a = 1;\n```') ? 'ok   ' : 'FAIL ') + 'plain user text with fence\n';
+</script>
